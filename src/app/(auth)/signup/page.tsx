@@ -45,8 +45,7 @@ export default function SignupPage() {
       if (error) {
         setErrorMsg(error.message);
       } else if (data.session) {
-        router.push('/dashboard');
-        router.refresh();
+        window.location.assign('/dashboard');
       } else {
         setMessage('Check your email to confirm your account, then sign in.');
       }

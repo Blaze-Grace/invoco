@@ -36,8 +36,7 @@ export default function LoginPage() {
       if (error) {
         setErrorMsg(error.message);
       } else {
-        router.push('/dashboard');
-        router.refresh();
+        window.location.assign('/dashboard');
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Login failed');
