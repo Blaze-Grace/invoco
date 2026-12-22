@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  --bg-sidebar: #FFFFFF;
+  --bg-canvas: #F4F5F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F7F8FA;
+
+  --border-sidebar: #E2E8F0;
+  --border-subtle: #E2E8F0;
+  --border-divider: #E5E7EB;
+
+  --text-primary: #111827;
+  --text-body: #4B5563;
+  --text-secondary: #6B7280;
+  --text-eyebrow: #9CA3AF;
+
+  --accent-lime: #C4F468;
+  --accent-teal: #169195;
+  --pastel-lavender: #D8CEFF;
+  --pastel-blue: #BBD5FF;
+  --pastel-mint: #8CE6B4;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #F4F5F7;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #D1D5DB;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9CA3AF;
+  }
+}
+
+html[data-density="compact"] table th,
+html[data-density="compact"] table td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+@keyframes invoco-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes invoco-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes invoco-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-page-enter {
+  animation: invoco-fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal-in {
+  animation: invoco-modal-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: invoco-backdrop-in 150ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  tr,
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+}

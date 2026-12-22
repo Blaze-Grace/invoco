@@ -1,0 +1,92 @@
+import 'server-only';
+import { cache } from 'react';
+import { createServerSupabaseClient } from './supabase/server';
+import { isSupabaseConfigured } from './supabase/admin';
+
+export interface WorkspaceRecord {
+  id: string;
+  owner_id: string;
+  name: string;
+  brand_name: string;
+  default_currency: string;
+  tax_label: string;
+  default_tax_rate: number;
+  gst_number: string | null;
+  invoice_prefix: string;
+  next_invoice_number: number;
+  bank_details_json: Record<string, string>;
+  payment_methods_json: Record<string, string>;
+  discord_webhook_url: string | null;
+  reminder_templates_json: Record<string, string>;
+}
+
+export const getAuthenticatedContext = cache(async () => {
+  if (!isSupabaseConfigured()) {
+    return {
+      configured: false as const,
+      user: null,
+      workspace: null,
+      supabase: null,
+    };
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      configured: true as const,
+      user: null,
+      workspace: null,
+      supabase,
+    };
+  }
+
+  let { data: workspace } = await supabase
+    .from('workspaces')
+    .select('*')
+    .eq('owner_id', user.id)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  // Auto-provision workspace for newly signed-up owner
+  if (!workspace) {
+    const { data: created } = await supabase
+      .from('workspaces')
+      .insert({
+        owner_id: user.id,
+        name: 'ACROSS Studio',
+        brand_name: 'ACROSS / Discord Studio',
+        default_currency: 'USD',
+      })
+      .select('*')
+      .single();
+    workspace = created;
+  }
+
+  return {
+    configured: true as const,
+    user,
+    workspace: workspace as WorkspaceRecord | null,
+    supabase,
+  };
+});
+
+export async function requireWorkspaceContext() {
+  const ctx = await getAuthenticatedContext();
+  if (!ctx.configured) {
+    throw new Error('Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.');
+  }
+  if (!ctx.user || !ctx.workspace || !ctx.supabase) {
+    throw new Error('Authentication required.');
+  }
+  return {
+    user: ctx.user,
+    workspace: ctx.workspace,
+    supabase: ctx.supabase,
+  };
+}
+
