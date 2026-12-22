@@ -17,9 +17,16 @@ export function DesktopShortcutPrompt() {
   const [open, setOpen] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [canAutoInstall, setCanAutoInstall] = useState(false);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        // Ignore SW registration errors on unsupported environments
+      });
+    }
+
     try {
       const isStandalone =
         window.matchMedia('(display-mode: standalone)').matches ||
@@ -44,10 +51,12 @@ export function DesktopShortcutPrompt() {
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
       deferredPromptRef.current = e as BeforeInstallPromptEvent;
+      setCanAutoInstall(true);
     };
 
     const handleAppInstalled = () => {
       deferredPromptRef.current = null;
+      setCanAutoInstall(false);
       try {
         window.localStorage.setItem(SHORTCUT_DONE_KEY, 'true');
       } catch {
@@ -174,9 +183,17 @@ export function DesktopShortcutPrompt() {
               </ul>
             </div>
           ) : (
-            <p className="text-sm text-[#4B5563] leading-relaxed">
-              Install InvoCo as a standalone shortcut on your desktop or home screen so you can open it in one click like a native app.
-            </p>
+            <div className="space-y-2">
+              <p className="text-sm text-[#4B5563] leading-relaxed">
+                Install InvoCo as a standalone shortcut on your desktop or home screen so you can open it in one click like a native app.
+              </p>
+              {canAutoInstall && (
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#047857] bg-[#ECFDF5] border border-[#D1FAE5] px-2.5 py-1 rounded-full">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                  One-click automatic install ready
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -217,3 +234,4 @@ export function DesktopShortcutPrompt() {
     </div>
   );
 }
+
