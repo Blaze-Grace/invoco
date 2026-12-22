@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { InvoCoLogo } from '@/components/brand/InvoCoLogo';
 import { WelcomeTutorial } from '@/components/onboarding/welcome-tutorial';
+import { DesktopShortcutPrompt } from '@/components/onboarding/desktop-shortcut-prompt';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { createClient } from '@/lib/supabase/client';
@@ -474,6 +475,8 @@ export function AppShell({
         forceOpen={tutorialOpen}
         onForceClose={() => setTutorialOpen(false)}
       />
+      {/* Add Shortcut to Desktop Prompt */}
+      <DesktopShortcutPrompt />
     </div>
   );
 }
