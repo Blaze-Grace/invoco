@@ -70,6 +70,8 @@ export function AppShell({
   const [wsOpen, setWsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const [navTarget, setNavTarget] = useState<string | null>(null);
+  const isNavigating = navTarget !== null && navTarget !== pathname;
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpQuery, setJumpQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -233,10 +235,14 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => isMobile && setMobileOpen(false)}
+                prefetch={true}
+                onClick={() => {
+                  if (pathname !== item.href) setNavTarget(item.href);
+                  if (isMobile) setMobileOpen(false);
+                }}
                 className={cn(
-                  'relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] transition-colors',
-                  isActive
+                  'relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] transition-all duration-150',
+                  isActive || navTarget === item.href
                     ? 'bg-[#C4F468] text-[#111827] font-semibold'
                     : 'text-[#4B5563] hover:bg-slate-100/80 hover:text-[#111827] font-medium'
                 )}
@@ -245,7 +251,7 @@ export function AppShell({
                   strokeWidth={1.75}
                   className={cn(
                     'w-[18px] h-[18px] shrink-0',
-                    isActive ? 'text-[#111827]' : 'text-[#6B7280]'
+                    isActive || navTarget === item.href ? 'text-[#111827]' : 'text-[#6B7280]'
                   )}
                 />
                 <span className="truncate">{item.label}</span>
@@ -267,10 +273,14 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => isMobile && setMobileOpen(false)}
+                prefetch={true}
+                onClick={() => {
+                  if (pathname !== item.href) setNavTarget(item.href);
+                  if (isMobile) setMobileOpen(false);
+                }}
                 className={cn(
-                  'relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] transition-colors',
-                  isActive
+                  'relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[14px] transition-all duration-150',
+                  isActive || navTarget === item.href
                     ? 'bg-[#C4F468] text-[#111827] font-semibold'
                     : 'text-[#4B5563] hover:bg-slate-100/80 hover:text-[#111827] font-medium'
                 )}
@@ -279,7 +289,7 @@ export function AppShell({
                   strokeWidth={1.75}
                   className={cn(
                     'w-[18px] h-[18px] shrink-0',
-                    isActive ? 'text-[#111827]' : 'text-[#6B7280]'
+                    isActive || navTarget === item.href ? 'text-[#111827]' : 'text-[#6B7280]'
                   )}
                 />
                 <span className="truncate">{item.label}</span>
@@ -359,6 +369,14 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex bg-[#F4F5F7] text-[#111827]">
+      {isNavigating && (
+        <div
+          aria-hidden="true"
+          className="no-print fixed top-0 left-0 right-0 h-[3px] z-[60] overflow-hidden bg-slate-200/50"
+        >
+          <div className="h-full w-full bg-gradient-to-r from-[#C4F468] via-[#8CE6B4] to-[#169195] animate-nav-progress" />
+        </div>
+      )}
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:block w-[260px] shrink-0 sticky top-0 h-screen">
         {renderSidebar(false)}

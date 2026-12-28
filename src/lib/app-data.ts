@@ -52,6 +52,44 @@ const DEFAULT_WORKSPACE_TEMPLATE = {
   },
 };
 
+export const getShellData = cache(async () => {
+  const ctx = await getAuthenticatedContext();
+
+  if (!ctx.configured || !ctx.supabase || !ctx.workspace) {
+    return {
+      brandName: DEFAULT_WORKSPACE_TEMPLATE.brand_name,
+      allWorkspaces: [{ id: DEFAULT_WORKSPACE_TEMPLATE.id, brand_name: DEFAULT_WORKSPACE_TEMPLATE.brand_name }],
+      userEmail: null as string | null,
+      userName: null as string | null,
+      isLiveAuth: false,
+      quickJumpClients: [] as { id: string; company_name: string }[],
+      quickJumpProjects: [] as { id: string; name: string }[],
+      quickJumpInvoices: [] as { id: string; invoice_number: string }[],
+    };
+  }
+
+  const { supabase, workspace, user } = ctx;
+  const [wsRes, cliRes, projRes, invRes] = await Promise.all([
+    supabase.from('workspaces').select('id, brand_name').eq('owner_id', user!.id),
+    supabase.from('clients').select('id, company_name').eq('workspace_id', workspace.id).limit(50),
+    supabase.from('projects').select('id, name').eq('workspace_id', workspace.id).limit(50),
+    supabase.from('invoices').select('id, invoice_number').eq('workspace_id', workspace.id).limit(50),
+  ]);
+
+  return {
+    brandName: workspace.brand_name,
+    allWorkspaces: (wsRes.data?.length
+      ? wsRes.data
+      : [{ id: workspace.id, brand_name: workspace.brand_name }]) as { id: string; brand_name: string }[],
+    userEmail: user?.email ?? null,
+    userName: (user?.user_metadata?.full_name as string) ?? null,
+    isLiveAuth: true,
+    quickJumpClients: cliRes.data ?? [],
+    quickJumpProjects: projRes.data ?? [],
+    quickJumpInvoices: invRes.data ?? [],
+  };
+});
+
 export const getWorkspaceData = cache(async () => {
   const ctx = await getAuthenticatedContext();
 

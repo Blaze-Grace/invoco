@@ -99,6 +99,22 @@ html[data-density="compact"] table td {
   animation: invoco-backdrop-in 150ms ease-out both;
 }
 
+@keyframes invoco-nav-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(-20%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-nav-progress {
+  animation: invoco-nav-progress 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

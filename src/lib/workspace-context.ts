@@ -31,9 +31,11 @@ export const getAuthenticatedContext = cache(async () => {
   }
 
   const supabase = await createServerSupabaseClient();
+  // Read session cookie locally first to avoid a remote Auth HTTP round-trip on every click.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
 
   if (!user) {
     return {
