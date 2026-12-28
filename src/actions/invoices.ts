@@ -76,6 +76,8 @@ export async function createInvoiceAction(input: Record<string, unknown>) {
 
     const { error: liErr } = await supabase.from('invoice_line_items').insert(lineRows);
     if (liErr) {
+      // Clean up orphaned invoice header if line items failed to insert
+      await supabase.from('invoices').delete().eq('id', invoice.id).eq('workspace_id', workspace.id);
       return { ok: false, error: liErr.message };
     }
 
@@ -148,6 +150,37 @@ export async function updateInvoiceStatusAction(input: { id: string; status: Inv
     return { ok: true, notification: notificationResult };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Failed to update invoice status' };
+  }
+}
+
+export async function deleteDraftInvoiceAction(id: string) {
+  try {
+    const { workspace, supabase } = await requireWorkspaceContext();
+    const { data: inv } = await supabase
+      .from('invoices')
+      .select('id, status')
+      .eq('id', id)
+      .eq('workspace_id', workspace.id)
+      .single();
+
+    if (!inv) return { ok: false, error: 'Invoice not found' };
+    if (inv.status !== 'draft') {
+      return { ok: false, error: 'Only draft invoices can be deleted. Void sent invoices instead.' };
+    }
+
+    const { error } = await supabase
+      .from('invoices')
+      .delete()
+      .eq('id', id)
+      .eq('workspace_id', workspace.id);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidatePath('/invoices');
+    revalidatePath('/dashboard');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to delete draft invoice' };
   }
 }
 

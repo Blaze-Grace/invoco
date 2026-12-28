@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Send, Ban, CheckCircle2, Copy } from 'lucide-react';
-import { updateInvoiceStatusAction } from '@/actions/invoices';
+import { Send, Ban, CheckCircle2, Copy, Trash2 } from 'lucide-react';
+import { updateInvoiceStatusAction, deleteDraftInvoiceAction } from '@/actions/invoices';
 import { recordPaymentAction } from '@/actions/payments';
 import { duplicateInvoiceAction } from '@/actions/polish';
 import { InvoiceStatus } from '@/lib/fsm';
@@ -56,6 +56,20 @@ export function InvoiceDetailActions({
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [voidOpen, setVoidOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  async function handleDeleteDraft() {
+    setLoading(true);
+    const res = await deleteDraftInvoiceAction(invoiceId);
+    setLoading(false);
+    setDeleteOpen(false);
+    if (!res.ok) {
+      toast({ title: 'Delete failed', description: res.error, tone: 'error' });
+    } else {
+      toast({ title: 'Draft invoice deleted', tone: 'success' });
+      router.push('/invoices');
+    }
+  }
 
   async function handleStatus(status: InvoiceStatus) {
     setLoading(true);
@@ -117,18 +131,32 @@ export function InvoiceDetailActions({
 
   return (
     <div className="space-y-5">
-      {/* Status & Duplicate Actions */}
+      {/* Status, Share & Duplicate Actions */}
       <div className="flex flex-wrap gap-2">
         {currentStatus === 'draft' && (
           <Button size="sm" loading={loading} onClick={() => handleStatus('sent')}>
             <Send className="w-3.5 h-3.5" />
-            Mark Sent & Dispatch
+            Mark as Sent
           </Button>
         )}
+        <CopyButton
+          value={
+            typeof window !== 'undefined'
+              ? `${window.location.origin}/invoices/${invoiceId}/print`
+              : `/invoices/${invoiceId}/print`
+          }
+          label="Copy Share Link"
+        />
         <Button size="sm" variant="secondary" loading={loading} onClick={handleDuplicate}>
           <Copy className="w-3.5 h-3.5" />
-          Duplicate to Draft
+          Duplicate Invoice
         </Button>
+        {currentStatus === 'draft' && (
+          <Button size="sm" variant="danger" loading={loading} onClick={() => setDeleteOpen(true)}>
+            <Trash2 className="w-3.5 h-3.5" />
+            Delete Draft
+          </Button>
+        )}
         {['sent', 'viewed', 'partially_paid', 'overdue'].includes(currentStatus) && (
           <Button size="sm" variant="danger" loading={loading} onClick={() => setVoidOpen(true)}>
             <Ban className="w-3.5 h-3.5" />
@@ -150,7 +178,7 @@ export function InvoiceDetailActions({
       {/* Record Payment */}
       {balanceDue > 0 && currentStatus !== 'void' && (
         <GlassCard className="p-5 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">Record Verified Settlement</h3>
+          <h3 className="text-sm font-bold text-[#111827]">Record a Payment</h3>
           <form action={handleRecordPayment} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
             <input type="hidden" name="invoice_id" value={invoiceId} />
             <input type="hidden" name="currency" value={currency} />
@@ -167,18 +195,18 @@ export function InvoiceDetailActions({
             <Input name="reference_number" placeholder="UTR / Reference #" className="font-mono" />
             <Button type="submit" variant="success" loading={loading}>
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Record & Verify
+              Save Payment
             </Button>
           </form>
         </GlassCard>
       )}
 
-      {/* Omnichannel Reminder Dispatch Panel */}
+      {/* Payment Reminders */}
       <GlassCard className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Omnichannel Reminder Cadence</h3>
-            <p className="text-xs text-slate-400">Idempotent daily schedule (T-3 to T+14)</p>
+            <h3 className="text-sm font-bold text-[#111827]">Payment Reminders</h3>
+            <p className="text-xs text-[#6B7280]">Send a quick follow-up before or after the due date</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -244,8 +272,20 @@ export function InvoiceDetailActions({
         onClose={() => setVoidOpen(false)}
         onConfirm={() => handleStatus('void')}
         title={`Void ${invStr}?`}
-        description="Voiding an invoice marks it permanently void and removes it from open receivables."
+        description="Voiding an invoice marks it permanently void and removes it from unpaid invoices."
         confirmLabel="Void Invoice"
+        variant="danger"
+        loading={loading}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleDeleteDraft}
+        title={`Delete draft ${invStr}?`}
+        description="This permanently deletes the draft invoice and its line items."
+        confirmLabel="Delete Draft"
+        variant="danger"
         loading={loading}
       />
     </div>
