@@ -25,6 +25,8 @@ export default async function DashboardPage() {
   let collectedBase = 0;
   let outstandingBase = 0;
   let overdueBase = 0;
+  let draftBase = 0;
+  let draftCount = 0;
 
   const aging = {
     current: 0,
@@ -35,6 +37,10 @@ export default async function DashboardPage() {
 
   for (const inv of data.invoices) {
     const fx = Number(inv.fx_rate_to_base || 1);
+    if (inv.status === 'draft') {
+      draftCount += 1;
+      draftBase += Number(inv.total_amount || 0) * fx;
+    }
     if (inv.status !== 'void') {
       collectedBase += Number(inv.amount_paid || 0) * fx;
     }
@@ -78,7 +84,9 @@ export default async function DashboardPage() {
     ['active', 'in_review'].includes(p.status)
   ).length;
   const pendingApprovals = data.approvals.filter((a) => a.status === 'pending');
-  const pendingCRs = data.changeRequests.filter((c) => c.status === 'submitted');
+  const pendingCRs = data.changeRequests.filter(
+    (c) => c.status === 'pending_approval' || c.status === 'submitted'
+  );
   const unverifiedPayments = data.payments.filter((p) => p.status === 'pending_verification');
   const overdueInvoices = data.invoices.filter((i) => i.status === 'overdue');
 
@@ -139,7 +147,11 @@ export default async function DashboardPage() {
             <p className="text-2xl sm:text-[28px] font-bold font-mono tabular-nums text-[#111827]">
               {formatMoney(outstandingBase, baseCurrency)}
             </p>
-            <p className="text-[11px] text-[#111827]/70 mt-1">Waiting for client payment</p>
+            <p className="text-[11px] text-[#111827]/70 mt-1">
+              {draftCount > 0
+                ? `${draftCount} draft (${formatMoney(draftBase, baseCurrency)}) · send to track`
+                : 'Waiting for client payment'}
+            </p>
           </div>
         </GlassCard>
 
