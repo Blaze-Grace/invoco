@@ -40,6 +40,8 @@ export async function updateSession(request: NextRequest) {
       path.startsWith('/login') ||
       path.startsWith('/signup') ||
       path.startsWith('/auth') ||
+      path.startsWith('/privacy') ||
+      path.startsWith('/terms') ||
       path.startsWith('/portal/') ||
       path.startsWith('/change-order/') ||
       path.startsWith('/invite/') ||
