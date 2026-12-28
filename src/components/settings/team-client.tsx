@@ -160,6 +160,7 @@ export function TeamClient({ members: initialMembers }: { members: any[] }) {
     setMembers((prev) => prev.filter((m) => m.id !== removeTarget.id));
     setRemoveTarget(null);
     toast({ title: 'Member removed from workspace', tone: 'success' });
+    router.refresh();
   }
 
   return (
@@ -313,12 +314,11 @@ export function TeamClient({ members: initialMembers }: { members: any[] }) {
                       {m.role !== 'owner' && (
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="danger"
                           onClick={() => setRemoveTarget(m)}
-                          className="text-[#BE123C]"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          Remove
+                          {m.status === 'invited' ? 'Revoke' : 'Remove'}
                         </Button>
                       )}
                     </div>
@@ -412,16 +412,17 @@ export function TeamClient({ members: initialMembers }: { members: any[] }) {
                             </Button>
                           )}
                           {m.role !== 'owner' ? (
-                            <button
+                            <Button
                               type="button"
+                              size="sm"
+                              variant="danger"
                               onClick={() => setRemoveTarget(m)}
-                              className="p-1.5 rounded-lg text-[#9CA3AF] hover:text-[#BE123C] hover:bg-rose-50 transition-colors cursor-pointer"
-                              aria-label="Remove member"
                             >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                              <Trash2 className="w-3.5 h-3.5" />
+                              {m.status === 'invited' ? 'Revoke' : 'Remove'}
+                            </Button>
                           ) : (
-                            <span className="text-xs text-[#9CA3AF]">—</span>
+                            <span className="text-xs text-[#9CA3AF]">Owner</span>
                           )}
                         </div>
                       </td>
