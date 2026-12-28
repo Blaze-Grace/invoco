@@ -8,6 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell
       brandName={shell.brandName}
+      role={shell.role}
       allWorkspaces={shell.allWorkspaces}
       userEmail={shell.userEmail}
       userName={shell.userName}

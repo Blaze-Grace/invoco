@@ -58,7 +58,8 @@ export const getShellData = cache(async () => {
   if (!ctx.configured || !ctx.supabase || !ctx.workspace) {
     return {
       brandName: DEFAULT_WORKSPACE_TEMPLATE.brand_name,
-      allWorkspaces: [{ id: DEFAULT_WORKSPACE_TEMPLATE.id, brand_name: DEFAULT_WORKSPACE_TEMPLATE.brand_name }],
+      role: 'owner' as const,
+      allWorkspaces: [{ id: DEFAULT_WORKSPACE_TEMPLATE.id, brand_name: DEFAULT_WORKSPACE_TEMPLATE.brand_name, role: 'owner' as const }],
       userEmail: null as string | null,
       userName: null as string | null,
       isLiveAuth: false,
@@ -68,9 +69,8 @@ export const getShellData = cache(async () => {
     };
   }
 
-  const { supabase, workspace, user } = ctx;
-  const [wsRes, cliRes, projRes, invRes] = await Promise.all([
-    supabase.from('workspaces').select('id, brand_name').eq('owner_id', user!.id),
+  const { supabase, workspace, user, role, accessibleWorkspaces } = ctx;
+  const [cliRes, projRes, invRes] = await Promise.all([
     supabase.from('clients').select('id, company_name').eq('workspace_id', workspace.id).limit(50),
     supabase.from('projects').select('id, name').eq('workspace_id', workspace.id).limit(50),
     supabase.from('invoices').select('id, invoice_number').eq('workspace_id', workspace.id).limit(50),
@@ -78,9 +78,10 @@ export const getShellData = cache(async () => {
 
   return {
     brandName: workspace.brand_name,
-    allWorkspaces: (wsRes.data?.length
-      ? wsRes.data
-      : [{ id: workspace.id, brand_name: workspace.brand_name }]) as { id: string; brand_name: string }[],
+    role,
+    allWorkspaces: accessibleWorkspaces.length
+      ? accessibleWorkspaces
+      : [{ id: workspace.id, brand_name: workspace.brand_name, role }],
     userEmail: user?.email ?? null,
     userName: (user?.user_metadata?.full_name as string) ?? null,
     isLiveAuth: true,
@@ -96,6 +97,7 @@ export const getWorkspaceData = cache(async () => {
   if (!ctx.configured || !ctx.supabase || !ctx.workspace) {
     return {
       mode: 'unconfigured' as const,
+      role: 'owner' as const,
       workspace: DEFAULT_WORKSPACE_TEMPLATE,
       allWorkspaces: [DEFAULT_WORKSPACE_TEMPLATE],
       members: [] as any[],
@@ -112,9 +114,8 @@ export const getWorkspaceData = cache(async () => {
     };
   }
 
-  const { supabase, workspace } = ctx;
+  const { supabase, workspace, role, accessibleWorkspaces } = ctx;
   const [
-    allWsRes,
     membersRes,
     clientsRes,
     projectsRes,
@@ -127,7 +128,6 @@ export const getWorkspaceData = cache(async () => {
     paymentsRes,
     docsRes,
   ] = await Promise.all([
-    supabase.from('workspaces').select('*').eq('owner_id', ctx.user!.id),
     supabase.from('workspace_members').select('*').eq('workspace_id', workspace.id),
     supabase.from('clients').select('*').eq('workspace_id', workspace.id).order('created_at', { ascending: false }),
     supabase.from('projects').select('*').eq('workspace_id', workspace.id).order('created_at', { ascending: false }),
@@ -151,8 +151,9 @@ export const getWorkspaceData = cache(async () => {
 
   return {
     mode: 'live' as const,
+    role,
     workspace: enrichedWorkspace,
-    allWorkspaces: (allWsRes.data?.length ? allWsRes.data : [enrichedWorkspace]) as any[],
+    allWorkspaces: (accessibleWorkspaces.length ? accessibleWorkspaces : [enrichedWorkspace]) as any[],
     members: membersRes.data ?? [],
     clients: clientsRes.data ?? [],
     projects: projectsRes.data ?? [],

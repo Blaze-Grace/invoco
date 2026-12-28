@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button';
 
 export function GoogleSignInButton({
   label = 'Continue with Google',
+  next = '/dashboard',
   onError,
 }: {
   label?: string;
+  next?: string;
   onError?: (msg: string) => void;
 }) {
   const router = useRouter();
@@ -20,15 +22,20 @@ export function GoogleSignInButton({
     try {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
       if (!url || url === 'https://your-project.supabase.co') {
-        router.push('/dashboard');
+        router.push(next);
         return;
       }
 
       const supabase = createClient();
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      if (next && next.startsWith('/')) {
+        callbackUrl.searchParams.set('next', next);
+      }
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl.toString(),
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',

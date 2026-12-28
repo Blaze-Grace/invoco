@@ -27,6 +27,7 @@ import { DesktopShortcutPrompt } from '@/components/onboarding/desktop-shortcut-
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { createClient } from '@/lib/supabase/client';
+import { switchWorkspaceAction } from '@/actions/parity';
 import { cn } from '@/lib/utils';
 
 const WORKSPACE_NAV = [
@@ -45,6 +46,7 @@ const SYSTEM_NAV = [
 
 export function AppShell({
   brandName,
+  role = 'owner',
   allWorkspaces,
   userEmail,
   userName,
@@ -55,7 +57,8 @@ export function AppShell({
   children,
 }: {
   brandName: string;
-  allWorkspaces: { id: string; brand_name: string }[];
+  role?: 'owner' | 'admin' | 'member' | 'viewer';
+  allWorkspaces: { id: string; brand_name: string; role?: string }[];
   userEmail: string | null;
   userName: string | null;
   isLiveAuth: boolean;
@@ -194,7 +197,7 @@ export function AppShell({
           <div className="min-w-0">
             <p className="text-[14px] font-semibold text-[#111827] truncate">{brandName}</p>
             <p className="text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase mt-0.5">
-              OWNER
+              {role.toUpperCase()}
             </p>
           </div>
           <ChevronDown className="w-4 h-4 text-[#6B7280] shrink-0" />
@@ -206,12 +209,25 @@ export function AppShell({
               <button
                 key={ws.id}
                 type="button"
-                onClick={() => setWsOpen(false)}
+                onClick={async () => {
+                  setWsOpen(false);
+                  if (ws.brand_name !== brandName) {
+                    await switchWorkspaceAction(ws.id);
+                    window.location.assign('/dashboard');
+                  }
+                }}
                 className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-[#111827] hover:bg-[#F3F4F6] flex items-center justify-between cursor-pointer"
               >
-                <span className="truncate">{ws.brand_name}</span>
+                <div className="min-w-0">
+                  <span className="truncate block">{ws.brand_name}</span>
+                  {ws.role && (
+                    <span className="text-[10px] uppercase tracking-wider text-[#6B7280]">
+                      {ws.role}
+                    </span>
+                  )}
+                </div>
                 {ws.brand_name === brandName && (
-                  <span className="text-[10px] font-mono text-[#4F46E5]">Active</span>
+                  <span className="text-[10px] font-mono text-[#4F46E5] shrink-0">Active</span>
                 )}
               </button>
             ))}

@@ -44,26 +44,45 @@ export function AcceptInviteClient({
     setErrorMsg(null);
 
     try {
+      let joinedUserId: string | null = null;
+
       if (mode === 'live') {
         const supabase = createClient();
-        const { error: signUpErr } = await supabase.auth.signUp({
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
           email: member.invited_email,
           password,
           options: {
             data: { full_name: fullName.trim() },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/invite/${token}`,
           },
         });
-        if (signUpErr && !signUpErr.message.toLowerCase().includes('already registered')) {
+
+        if (signUpErr && signUpErr.message.toLowerCase().includes('already registered')) {
+          const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+            email: member.invited_email,
+            password,
+          });
+          if (signInErr) {
+            setErrorMsg(
+              'This email already has an account. Enter your existing password or click "Accept with Google".'
+            );
+            setLoading(false);
+            return;
+          }
+          joinedUserId = signInData.user?.id ?? null;
+        } else if (signUpErr) {
           setErrorMsg(signUpErr.message);
           setLoading(false);
           return;
+        } else {
+          joinedUserId = signUpData.user?.id ?? null;
         }
       }
 
       const res = await acceptWorkspaceInviteAction({
         token,
         full_name: fullName.trim() || member.invited_email.split('@')[0],
+        user_id: joinedUserId,
       });
 
       if (!res.ok) {
@@ -75,8 +94,8 @@ export function AcceptInviteClient({
       setAccepted(true);
       toast({ title: `Joined ${workspaceName}`, tone: 'success' });
       setTimeout(() => {
-        router.push('/dashboard');
-      }, 900);
+        window.location.assign('/dashboard');
+      }, 800);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to join workspace');
       setLoading(false);
@@ -110,7 +129,11 @@ export function AcceptInviteClient({
           </div>
         ) : (
           <>
-            <GoogleSignInButton label="Accept with Google" onError={setErrorMsg} />
+            <GoogleSignInButton
+              label="Accept with Google"
+              next={`/invite/${token}`}
+              onError={setErrorMsg}
+            />
 
             <div className="relative flex items-center">
               <div className="flex-grow border-t border-[#E5E7EB]" />

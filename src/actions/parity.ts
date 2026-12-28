@@ -1,10 +1,29 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireWorkspaceContext } from '@/lib/workspace-context';
+import { cookies } from 'next/headers';
+import { ACTIVE_WORKSPACE_COOKIE, requireWorkspaceContext } from '@/lib/workspace-context';
 import { createAdminClient, isSupabaseConfigured } from '@/lib/supabase/admin';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { generatePortalToken, hashPortalToken } from '@/lib/tokens';
 import { z } from 'zod';
+
+export async function switchWorkspaceAction(workspaceId: string) {
+  try {
+    const validId = z.string().uuid().parse(workspaceId);
+    const cookieStore = await cookies();
+    cookieStore.set(ACTIVE_WORKSPACE_COOKIE, validId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 90,
+    });
+    revalidatePath('/', 'layout');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to switch workspace' };
+  }
+}
 
 const businessProfileSchema = z.object({
   brand_name: z.string().trim().min(2).max(120),
@@ -373,6 +392,7 @@ export async function getWorkspaceInviteByToken(rawToken: string) {
 export async function acceptWorkspaceInviteAction(input: {
   token: string;
   full_name: string;
+  user_id?: string | null;
 }) {
   try {
     const cleanName = z.string().trim().min(2).max(120).parse(input.full_name);
@@ -385,7 +405,7 @@ export async function acceptWorkspaceInviteAction(input: {
     const tokenHash = hashPortalToken(input.token);
     const { data: member } = await admin
       .from('workspace_members')
-      .select('id, workspace_id, status')
+      .select('id, workspace_id, invited_email, status')
       .eq('invite_token_hash', tokenHash)
       .eq('status', 'invited')
       .maybeSingle();
@@ -394,9 +414,26 @@ export async function acceptWorkspaceInviteAction(input: {
       return { ok: false, error: 'Invitation link is invalid or already accepted.' };
     }
 
+    // Resolve the authenticated user_id to link this member permanently to the workspace.
+    let linkedUserId: string | null = input.user_id || null;
+    if (!linkedUserId) {
+      try {
+        const supabase = await createServerSupabaseClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.user?.id) {
+          linkedUserId = session.user.id;
+        }
+      } catch {
+        // Ignore cookie errors during invite acceptance
+      }
+    }
+
     const { error } = await admin
       .from('workspace_members')
       .update({
+        user_id: linkedUserId,
         full_name: cleanName,
         status: 'active',
         invite_token_hash: null,
@@ -406,9 +443,24 @@ export async function acceptWorkspaceInviteAction(input: {
 
     if (error) return { ok: false, error: error.message };
 
+    // Point the newly joined member straight at the shared workspace.
+    try {
+      const cookieStore = await cookies();
+      cookieStore.set(ACTIVE_WORKSPACE_COOKIE, member.workspace_id, {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60 * 24 * 90,
+      });
+    } catch {
+      // Ignore if cookies cannot be mutated here
+    }
+
     revalidatePath('/team');
     revalidatePath('/settings/workspace/team');
-    return { ok: true };
+    revalidatePath('/dashboard');
+    revalidatePath('/', 'layout');
+    return { ok: true, workspaceId: member.workspace_id };
   } catch (err) {
     return {
       ok: false,
