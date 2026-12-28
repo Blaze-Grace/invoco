@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 
 export function GoogleSignInButton({
@@ -26,27 +25,11 @@ export function GoogleSignInButton({
         return;
       }
 
-      const supabase = createClient();
-      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      const targetUrl = new URL('/api/auth/google', window.location.origin);
       if (next && next.startsWith('/')) {
-        callbackUrl.searchParams.set('next', next);
+        targetUrl.searchParams.set('next', next);
       }
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: callbackUrl.toString(),
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          },
-        },
-      });
-
-      if (error) {
-        onError?.(error.message);
-        setLoading(false);
-      }
+      window.location.assign(targetUrl.toString());
     } catch (err) {
       onError?.(err instanceof Error ? err.message : 'Google sign-in failed');
       setLoading(false);
