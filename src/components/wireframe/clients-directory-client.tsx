@@ -98,7 +98,9 @@ export function ClientsDirectoryClient({
     setSubmitting(false);
 
     if (!res.ok) {
-      setErrorMsg(res.error ?? 'Failed to create client');
+      const msg = res.error ?? 'Failed to create client';
+      setErrorMsg(msg);
+      toast({ title: 'Could not create client', description: msg, tone: 'error' });
       return;
     }
 

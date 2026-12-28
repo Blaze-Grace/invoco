@@ -54,16 +54,19 @@ export const getAuthenticatedContext = cache(async () => {
 
   // Auto-provision workspace for newly signed-up owner
   if (!workspace) {
-    const { data: created } = await supabase
+    const { data: created, error: createErr } = await supabase
       .from('workspaces')
       .insert({
         owner_id: user.id,
-        name: 'ACROSS Studio',
-        brand_name: 'ACROSS / Discord Studio',
+        name: 'My Studio',
+        brand_name: 'My Studio',
         default_currency: 'USD',
       })
       .select('*')
       .single();
+    if (createErr) {
+      console.error('[workspace-context] Failed to auto-provision workspace:', createErr.message);
+    }
     workspace = created;
   }
 

@@ -34,10 +34,6 @@ export async function updateSession(request: NextRequest) {
       }
     );
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
     const path = request.nextUrl.pathname;
     const isPublicRoute =
       path === '/' ||
@@ -51,13 +47,45 @@ export async function updateSession(request: NextRequest) {
       path.startsWith('/pay/') ||
       path.startsWith('/api/');
 
-    if (!user && !isPublicRoute) {
+    // Fast cookie presence check to avoid redundant remote Supabase round-trips
+    // on unauthenticated requests or public link views.
+    const hasAuthCookie = request.cookies
+      .getAll()
+      .some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'));
+
+    if (!hasAuthCookie) {
+      if (!isPublicRoute) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/login';
+        return NextResponse.redirect(url);
+      }
+      return supabaseResponse;
+    }
+
+    // For public client links (portal, change-order, invite, intake, pay), skip auth round-trip
+    if (
+      path.startsWith('/portal/') ||
+      path.startsWith('/change-order/') ||
+      path.startsWith('/invite/') ||
+      path.startsWith('/intake/') ||
+      path.startsWith('/pay/')
+    ) {
+      return supabaseResponse;
+    }
+
+    // On normal navigation, verify session cookie quickly via getSession (reads cookie locally
+    // when valid and only contacts Supabase when refreshing an expired access token).
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session && !isPublicRoute) {
       const url = request.nextUrl.clone();
       url.pathname = '/login';
       return NextResponse.redirect(url);
     }
 
-    if (user && (path === '/login' || path === '/signup')) {
+    if (session && (path === '/login' || path === '/signup')) {
       const url = request.nextUrl.clone();
       url.pathname = '/dashboard';
       return NextResponse.redirect(url);
